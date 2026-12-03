@@ -1,5 +1,6 @@
 # ha-meal-card
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-meal-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-meal-card/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-meal-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-meal-card/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-meal-card)](https://github.com/juju35/ha-meal-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-meal-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-meal-card/main/images/icon.svg" alt="Meal Card" width="120"></p>
 
@@ -58,6 +60,7 @@ The card reads the meal plans of these integrations (Mealie's meal plan action, 
 | <img src="https://raw.githubusercontent.com/juju35/ha-meal-card/main/images/bring.png" alt="Bring!" height="16"> | [Bring!](https://www.home-assistant.io/integrations/bring/) (built in) | Shopping list |
 | <img src="https://raw.githubusercontent.com/juju35/ha-meal-card/main/images/ourgroceries.png" alt="OurGroceries" height="16"> | [OurGroceries](https://www.home-assistant.io/integrations/ourgroceries/) (built in) | Shopping list |
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -83,6 +86,7 @@ The Marketplace registers the dashboard resource for you: `/local/community/ha-m
    - URL: `/local/ha-meal-card.js`
    - Type: **JavaScript Module**
 4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
