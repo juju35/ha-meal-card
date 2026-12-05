@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 - 2026-12-05
+
+### Features
+- **Today's lunch until lunchtime**: until the new `lunch_until` option (`14:00` by default), today's lunch is the meal in big, with tonight's dinner on a line under it and in the subtitle, and on the mini card's chip; after it, tonight's dinner as before. Without a dinner tonight, the subtitle gives tomorrow's meal. The option is in the visual editor.
+- **Lunch and dinner in the week**: when a lunch is planned in the days shown, each day of the week has a lunch plate above its dinner plate (a day with only a breakfast or a side shows it in the dinner's place); one plate a day otherwise.
+
+### Fixes
+- **Recipe photos (Mealie)**: a recipe whose picture Mealie stores without an image key (e.g. recipes imported or migrated into Mealie) now shows its photo too; it is loaded without the cache buster, and a recipe with no picture at all still keeps the drawn plate.
+- **Recipe photos**: a photo that fails to load is not asked again at each render; the drawn plate stays until the page is reloaded.
+
 ## 1.2.0 - 2026-12-05
 
 ### Features

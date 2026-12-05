@@ -108,7 +108,10 @@ test("full card: tonight, lunch, the week as plates, the shopping list", async (
   const html = card.shadowRoot.innerHTML;
   assert.match(html, /class="banner"/);
   assert.match(html, /<span class="bpt">Dinner planned<\/span>/);
-  assert.match(html, /<div class="subt">Lunch: Lentil &amp; carrot soup<\/div>/);
+  // NOW is 18:00, past `lunch_until` (14:00 by default): today's lunch is over, so the subtitle gives tomorrow's meal
+  // and tonight's dinner is the only meal of today shown (see the "lunch until" test for the morning).
+  assert.match(html, /<div class="subt">Tomorrow: Homemade pizza<\/div>/);
+  assert.doesNotMatch(html, /class="rl">Lunch</, "lunch is over: no lunch line");
   assert.match(html, /<span class="dish">Lemon chicken traybake<\/span>/);
   assert.match(html, /45 min/);
   assert.match(html, /Serves 4/);
@@ -210,10 +213,17 @@ test("recipe photos (#18): with mealie_url, the recipe's own photo in the plate;
   const html = card.shadowRoot.innerHTML;
   const pics = html.match(/<img class="pic"[^>]*>/g) || [];
   assert.ok(pics.length > 0);
-  assert.ok(pics.every((p) => /src="https:\/\/mealie\.example\.com\/api\/media\/recipes\/r\d+\/images\/(min|tiny)-original\.webp\?v=k\d+"/.test(p)), pics.join("\n"));
+  // Every photo is the recipe's own picture in Mealie, with its image key as the cache buster (`?v=`) when it has one.
+  // The mock's r1 has no image key (`image: null`, see hass.mjs): Mealie can keep a recipe's picture on disk without
+  // one (e.g. recipes imported or migrated into Mealie), so its photo is loaded with no cache buster rather than
+  // dropped; a recipe with no picture at all answers 404 and the photo is removed (mlBindPhotos).
+  assert.ok(pics.every((p) => /src="https:\/\/mealie\.example\.com\/api\/media\/recipes\/r\d+\/images\/(min|tiny)-original\.webp(\?v=k\d+)?"/.test(p)), pics.join("\n"));
+  assert.ok(pics.some((p) => /src="[^"]*\/recipes\/r1\/images\/(min|tiny)-original\.webp"/.test(p)), "r1, without an image key, still gets its photo, with no cache buster");
+  assert.ok(pics.some((p) => /\?v=k\d+"/.test(p)), "a recipe with an image key keeps it as the cache buster");
   assert.match(html, /class="day[^"]*"[^>]*>.*?<span class="dish-pic">/, "a day of the week with its photo");
-  // A recipe without a picture keeps the drawn plate.
-  assert.equal(ml.mlRecipePhoto("https://m", { recipe: "r1", image: null }, 28), null);
+  // A recipe with no image key (its picture may still be on disk) is tried without the cache buster.
+  assert.equal(ml.mlRecipePhoto("https://m", { recipe: "r1", image: null }, 28), "https://m/api/media/recipes/r1/images/tiny-original.webp");
+  assert.equal(ml.mlRecipePhoto("https://m/", { recipe: "r1" }, 72), "https://m/api/media/recipes/r1/images/min-original.webp");
   assert.equal(ml.mlRecipePhoto("https://m", { recipe: null, image: "k" }, 28), null, "a note-only meal");
   assert.equal(ml.mlRecipePhoto('javascript:alert(1)"', { recipe: "r", image: "k" }, 28), null);
   // recipe_images: false turns them off; the mini card's chip gets a thumbnail.
@@ -221,6 +231,86 @@ test("recipe photos (#18): with mealie_url, the recipe's own photo in the plate;
   assert.doesNotMatch(off.shadowRoot.innerHTML, /<img class="pic"/);
   const mini = await make("meal-mini-card", { mealie_url: "https://mealie.example.com" });
   assert.match(mini.shadowRoot.innerHTML, /<img class="pic thumb" src="https:\/\/mealie\.example\.com\/api\/media\/recipes\/r\d+\/images\/tiny-original\.webp/);
+});
+
+test("lunch until: today's lunch in big until lunch_until, tonight's dinner on a line; lunch and dinner plates in the week", async () => {
+  // The same day at 11:00, before the default lunch_until (14:00).
+  const morning = load({ now: new Date(2026, 5, 25, 11, 0).getTime() });
+  const at11 = async (tag, config = {}) => {
+    const card = new morning.cards[tag]();
+    card.attachShadow();
+    const nodes = {};
+    card.shadowRoot.querySelector = (s) => (nodes[s] ||= fakeNode());
+    card.setConfig({ type: `custom:${tag}`, ...config });
+    card.hass = makeHass();
+    await settle();
+    return card;
+  };
+  const card = await at11("meal-card");
+  assert.equal(card._items.noon, true);
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /<span class="lbl">This lunchtime<\/span><span class="dish">Lentil &amp; carrot soup<\/span>/, "lunch in big");
+  assert.match(html, /<span class="rl">Tonight<\/span><span class="rn">Lemon chicken traybake<\/span>/, "tonight's dinner on a line");
+  assert.match(html, /<div class="subt">Tonight: Lemon chicken traybake<\/div>/);
+  // A lunch is planned this week: each day has a lunch plate and a dinner plate.
+  assert.equal((html.match(/<span class="pair">/g) || []).length, 7);
+  // Past lunch_until, tonight's dinner is in big again.
+  const late = await at11("meal-card", { lunch_until: "10:30" });
+  assert.equal(late._items.noon, false);
+  assert.match(late.shadowRoot.innerHTML, /<span class="lbl">Tonight<\/span><span class="dish">Lemon chicken traybake<\/span>/);
+  // The mini card's chip follows the same clock.
+  const mini = await at11("meal-mini-card");
+  assert.match(mini.shadowRoot.innerHTML, /Lunch: Lentil &amp; carrot soup/);
+  // The time picker gives "HH:MM:SS"; a value that is not a time falls back to 14:00.
+  const at = (v) => new Date(ml.mlAt(NOW, v, "14:00")).toTimeString().slice(0, 5);
+  assert.equal(at("12:30:00"), "12:30");
+  assert.equal(at("9:05"), "09:05");
+  assert.equal(at("noon"), "14:00");
+  assert.equal(at(undefined), "14:00");
+});
+
+test("the week keeps one plate a day when no lunch is planned", async () => {
+  const card = await make("meal-card", {}, makeHass());
+  card._ws = { ...card._ws, meals: card._ws.meals.filter((x) => x.type !== "lunch") };
+  card._sig = null;
+  card._render();
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /<span class="pair">/);
+});
+
+test("lunch until, edge cases: no dinner tonight gives tomorrow's meal; a breakfast-only day keeps its plate", async () => {
+  const morning = load({ now: new Date(2026, 5, 25, 11, 0).getTime() });
+  const card = new morning.cards["meal-card"]();
+  card.attachShadow();
+  const nodes = {};
+  card.shadowRoot.querySelector = (s) => (nodes[s] ||= fakeNode());
+  card.setConfig({ type: "custom:meal-card" });
+  card.hass = makeHass({ plan: [[0, "lunch", "Pea soup", "", ""], [1, "dinner", "Pizza", "", ""], [2, "breakfast", "Pancakes", "", ""]] });
+  await settle();
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /<span class="lbl">This lunchtime<\/span><span class="dish">Pea soup<\/span>/);
+  // No dinner tonight: no empty subtitle, tomorrow's meal instead (the status says there is nothing tonight).
+  assert.match(html, /<div class="subt">Tomorrow: Pizza<\/div>/);
+  assert.doesNotMatch(html, /class="rl">Tonight</);
+  // The breakfast-only day: an empty lunch plate and the breakfast in the dinner's place, not two empty plates.
+  const cell = html.slice(html.indexOf(`data-day="${day(2)}"`), html.indexOf("</button>", html.indexOf(`data-day="${day(2)}"`)));
+  assert.match(cell, /<span class="pair">/);
+  assert.equal((cell.match(/stroke-dasharray/g) || []).length, 1, cell);
+});
+
+test("a recipe photo that failed to load is not asked again: the drawn plate instead", async () => {
+  const card = await make("meal-card", { mealie_url: "https://mealie.example.com" }, makeHass());
+  const src = (card.shadowRoot.innerHTML.match(/<img class="pic" src="([^"]+)"/) || [])[1];
+  assert.ok(src);
+  // The <img>'s error: it is removed and its address remembered.
+  const img = { getAttribute: () => src, addEventListener(type, fn) { this.fn = fn; }, remove() { this.removed = true; } };
+  ml.mlBindPhotos({ querySelectorAll: () => [img] });
+  img.fn();
+  assert.ok(img.removed);
+  card._sig = null;
+  card._render();
+  assert.ok(!card.shadowRoot.innerHTML.includes(`src="${src}"`), "the failed photo is not in the card any more");
+  assert.match(card.shadowRoot.innerHTML, /<img class="pic"/, "the other photos stay");
+  ml.mlPhotoFailed.clear();
 });
 
 test("the dark theme darkens the plates and the kitchen", async () => {

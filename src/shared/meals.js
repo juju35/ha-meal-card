@@ -108,7 +108,7 @@ export const mlFromMealie = (resp, source) =>
         // What editing needs: the entry's id (update_mealplan, delete_mealplan) and its recipe's.
         id: e.mealplan_id ?? e.id ?? null,
         recipe: r.recipe_id ?? r.id ?? null,
-        // The recipe's picture in Mealie (its image key, null without one): the photo shown in place of the plate.
+        // The recipe's image key in Mealie (null without one): the photo's cache buster.
         image: r.image ? String(r.image) : null,
         course: t.course,
         text,
@@ -116,13 +116,43 @@ export const mlFromMealie = (resp, source) =>
     })
     .filter(Boolean);
 
+// The time `hhmm` ("HH:MM" or "HH:MM:SS", as the editor's time picker gives it) on the day of `now`, in ms; `fallback`
+// when it is not a valid time.
+export const mlAt = (now, hhmm, fallback) => {
+  const re = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
+  const m = re.exec(String(hhmm ?? "").trim()) || re.exec(fallback);
+  const d = new Date(now);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d.getTime();
+};
+
 // The photo of a Mealie recipe (#18), served by Mealie itself at `base` (the `mealie_url` option: Home Assistant does
 // not tell the frontend where Mealie is): its small picture for a plate of `size` px, the larger one beyond 40 px.
-// Null without a base, a recipe or a picture (a note-only meal keeps its drawn plate).
+// The image key, when Mealie has one, is the cache buster. A recipe can have its picture on disk with no image key
+// (e.g. recipes imported or migrated into Mealie), so the photo is still tried without one: a recipe with no picture
+// at all answers 404, and the <img> is then removed, the drawn plate showing again.
+// Null without a base or a recipe (a note-only meal keeps its drawn plate).
 export const mlRecipePhoto = (base, meal, size) => {
-  if (typeof base !== "string" || !/^https?:\/\/[^\s"'<>]+$/i.test(base.trim()) || !meal?.recipe || !meal.image) return null;
+  if (typeof base !== "string" || !/^https?:\/\/[^\s"'<>]+$/i.test(base.trim()) || !meal?.recipe) return null;
   const file = size > 40 ? "min-original" : "tiny-original";
-  return `${base.trim().replace(/\/+$/, "")}/api/media/recipes/${encodeURIComponent(meal.recipe)}/images/${file}.webp?v=${encodeURIComponent(meal.image)}`;
+  const url = `${base.trim().replace(/\/+$/, "")}/api/media/recipes/${encodeURIComponent(meal.recipe)}/images/${file}.webp`;
+  return meal.image ? `${url}?v=${encodeURIComponent(meal.image)}` : url;
+};
+
+// A photo that does not load (Mealie unreachable from the browser, http behind an https Home Assistant, a recipe with
+// no picture at all…) is removed, and its address remembered so that the next renders draw the plate without asking
+// Mealie again (until the page is reloaded).
+export const mlPhotoFailed = new Set();
+export const mlBindPhotos = (root) => {
+  for (const img of root?.querySelectorAll?.("img.pic") || [])
+    img.addEventListener?.(
+      "error",
+      () => {
+        mlPhotoFailed.add(img.getAttribute?.("src"));
+        img.remove();
+      },
+      { once: true },
+    );
 };
 
 // The recipes of Mealie's get_recipes response ({ recipes: { items } }), at most `limit`.

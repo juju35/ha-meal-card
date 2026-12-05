@@ -23,10 +23,6 @@ const ML_FOOD = ["#f59f00", "#e8590c", "#7cb87a", "#ffd43b", "#e03131", "#ffa94d
 // when the photo cannot load (mlBindPhotos takes the picture away).
 const mlDish = (name, size, url) =>
   url ? `<span class="dish-pic">${mlPlate(name, size)}<img class="pic" src="${rcEsc(url)}" alt="" loading="lazy" decoding="async"></span>` : mlPlate(name, size);
-// A photo that does not load (Mealie unreachable from the browser, http behind an https Home Assistant…) is removed.
-const mlBindPhotos = (root) => {
-  for (const img of root?.querySelectorAll?.("img.pic") || []) img.addEventListener?.("error", () => img.remove(), { once: true });
-};
 
 // A plate seen from above, its food in colours picked from the dish's name (the same dish, the same plate); an empty
 // day is a dashed circle.
@@ -120,7 +116,7 @@ const mlIcon = (d) =>
 class MealCard extends RcCard {
   static tag = "meal-card";
   static i18n = ML_I18N;
-  static defaults = { edit: true, illustration: true, illustration_theme: "auto", show_subtitle: true, show_week: true, show_shopping: true, animations: true, days: "week", shopping_limit: 8, recipe_images: true };
+  static defaults = { edit: true, illustration: true, illustration_theme: "auto", show_subtitle: true, show_week: true, show_shopping: true, animations: true, days: "week", shopping_limit: 8, recipe_images: true, lunch_until: "14:00" };
 
   // The meal plans and the shopping list of the home.
   static getStubConfig() {
@@ -300,12 +296,15 @@ class MealCard extends RcCard {
     const any = plans.length > 0 || !!shop;
     // Nothing found at all is the empty state too (idle grey), with its own message.
     const state = !any || !(t.dinner || byDay.size) ? "empty" : t.dinner ? "planned" : "unplanned";
+    // Before `lunch_until` (default 14:00), today's lunch is the meal in big; after it, tonight's dinner.
+    const noon = now < mlAt(now, c.lunch_until, "14:00");
     return {
       none: !any,
       state,
       name: c.title || this._t("title"),
       tonight: t.dinner || null,
       lunch: t.lunch || null,
+      noon,
       tomorrow: next.dinner || next.lunch || null,
       days,
       shop,
@@ -377,15 +376,17 @@ class MealCard extends RcCard {
     }
   }
 
+  // Under the title, the meal not shown in big: tonight's dinner while lunch is, else (or without a dinner) tomorrow's.
   _sub(m) {
-    if (m.lunch) return this._t("sub_lunch", { v: m.lunch.name });
+    if (m.noon && m.lunch && m.tonight) return this._t("chip_tonight", { v: m.tonight.name });
     return m.tomorrow ? this._t("tomorrow_meal", { v: m.tomorrow.name }) : "";
   }
 
   // The recipe's photo for a plate of `size` px (`mealie_url` set, `recipe_images` not false), else null.
   _photo(meal, size) {
     const c = this._config;
-    return c.recipe_images === false ? null : mlRecipePhoto(c.mealie_url, meal, size);
+    const url = c.recipe_images === false ? null : mlRecipePhoto(c.mealie_url, meal, size);
+    return url && !mlPhotoFailed.has(url) ? url : null;
   }
 
   _meta(meal) {
@@ -395,25 +396,34 @@ class MealCard extends RcCard {
     return parts.length ? `<span class="meta">${parts.join("")}</span>` : "";
   }
 
-  // Tonight's dinner in big, today's lunch on a line.
+  // The meal to come in big: today's lunch until `lunch_until`, with tonight's dinner on a line under it; then
+  // tonight's dinner alone (lunch is over).
   _today(m) {
-    const hero = m.tonight
-      ? `<button class="box hero" data-id="${rcEsc(m.tonight.source?.includes(".") ? m.tonight.source : m.plan || "")}">${mlDish(m.tonight.name, 72, this._photo(m.tonight, 72))}<span class="ht"><span class="lbl">${rcEsc(this._t("tonight"))}</span><span class="dish">${rcEsc(m.tonight.name)}</span>${this._meta(m.tonight)}</span></button>`
-      : `<div class="box hero empty">${mlPlate(null, 56)}<span class="ht"><span class="lbl">${rcEsc(this._t("tonight"))}</span><span class="dish none">${rcEsc(this._t("nothing_tonight"))}</span></span></div>`;
-    const lunch = m.lunch
-      ? `<div class="box row">${mlDish(m.lunch.name, 36, this._photo(m.lunch, 36))}<span class="rt"><span class="rl">${rcEsc(this._t("lunch"))}</span><span class="rn">${rcEsc(m.lunch.name)}</span></span>${m.lunch.minutes != null ? `<span class="rm">${rcEsc(this._dur(m.lunch.minutes))}</span>` : ""}</div>`
-      : "";
-    return hero + lunch;
+    const big = (meal, label, empty) =>
+      meal
+        ? `<button class="box hero" data-id="${rcEsc(meal.source?.includes(".") ? meal.source : m.plan || "")}">${mlDish(meal.name, 72, this._photo(meal, 72))}<span class="ht"><span class="lbl">${rcEsc(this._t(label))}</span><span class="dish">${rcEsc(meal.name)}</span>${this._meta(meal)}</span></button>`
+        : `<div class="box hero empty">${mlPlate(null, 56)}<span class="ht"><span class="lbl">${rcEsc(this._t(label))}</span><span class="dish none">${rcEsc(this._t(empty))}</span></span></div>`;
+    const line = (meal, label) =>
+      meal
+        ? `<div class="box row">${mlDish(meal.name, 36, this._photo(meal, 36))}<span class="rt"><span class="rl">${rcEsc(this._t(label))}</span><span class="rn">${rcEsc(meal.name)}</span></span>${meal.minutes != null ? `<span class="rm">${rcEsc(this._dur(meal.minutes))}</span>` : ""}</div>`
+        : "";
+    if (m.noon && m.lunch) return big(m.lunch, "noon") + line(m.tonight, "tonight");
+    return big(m.tonight, "tonight", "nothing_tonight");
   }
 
   // The days shown, a plate each (dashed when nothing is planned), today marked, the past faded.
   _week(m) {
     if (this._config.show_week === false) return "";
+    // Lunch and dinner each get a plate when a lunch is planned in the days shown; else one plate a day. A day with
+    // neither (only a breakfast or a side) shows that meal in the dinner's place rather than two empty plates.
+    const two = m.days.some((d) => d.slots.lunch);
     const cells = m.days
       .map((d) => {
         const title = d.meals.length ? d.meals.map((x) => `${this._t(x.type)}: ${x.name}`).join("\n") : this._t("nothing_day");
         const cls = `day${d.today ? " today" : ""}${d.past ? " past" : ""}`;
-        const inner = `<span class="dn">${rcEsc(this._weekday(d.t))}</span>${mlDish(d.main?.name, 28, this._photo(d.main, 28))}`;
+        const plate = (meal, size) => mlDish(meal?.name, size, this._photo(meal, size));
+        const plates = two ? `<span class="pair">${plate(d.slots.lunch, 24)}${plate(d.slots.dinner || (d.slots.lunch ? null : d.main), 24)}</span>` : plate(d.main, 28);
+        const inner = `<span class="dn">${rcEsc(this._weekday(d.t))}</span>${plates}`;
         // Editable (Mealie): a day opens the editing popup.
         if (m.edit) return `<button class="${cls}" data-day="${d.key}" data-k="day-${d.key}" title="${rcEsc(title)}" aria-label="${rcEsc(this._t("edit_day", { v: this._dayName(d.t) }))}">${inner}</button>`;
         return `<div class="${cls}" title="${rcEsc(title)}">${inner}</div>`;
@@ -659,7 +669,7 @@ class MealCard extends RcCard {
     const c = this._config;
     const status = this._t(`st_${m.state}`);
     if (this._edit && (!m.edit || !m.days.some((d) => d.key === this._edit.day))) this._edit = null;
-    const parts = [m.state, m.tonight, m.lunch, m.tomorrow, m.days, m.shown, m.open, m.edit, this._edit && `${this._edit.day}|${this._edit.type}`, this._night(), this._dark()];
+    const parts = [m.state, m.noon, m.tonight, m.lunch, m.tomorrow, m.days, m.shown, m.open, m.edit, this._edit && `${this._edit.day}|${this._edit.type}`, this._night(), this._dark()];
     if (!this._changed(parts)) return;
     const sub = this._sub(m);
     const subHtml = c.show_subtitle !== false && sub ? `<div class="subt">${rcEsc(sub)}</div>` : "";
@@ -758,6 +768,7 @@ class MealCard extends RcCard {
     .day.past { opacity: .5; }
     .dn { font-size: 11px; font-weight: 500; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .dn::first-letter { text-transform: uppercase; }
+    .pair { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .tom { margin-top: 8px; font-size: 13px; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tom b { font-weight: 500; }
     .sh { padding: 8px 10px; }
@@ -891,6 +902,7 @@ const mlSchema = (booleans) => (lang) => [
   { name: "days", selector: { select: { mode: "dropdown", options: ["week", "next7"].map((value) => ({ value, label: rcT(ML_I18N, lang, `ed_days_${value}`) })) } } },
   { name: "shopping_limit", selector: { number: { min: 1, max: 30, step: 1, mode: "box" } } },
   { name: "mealie_url", selector: { text: { type: "url" } } },
+  { name: "lunch_until", selector: { time: {} } },
   ...rcBooleans(...booleans),
   {
     name: "illustration_theme",
@@ -899,7 +911,7 @@ const mlSchema = (booleans) => (lang) => [
   ...rcAdvanced(ML_I18N, lang, "language"),
 ];
 
-const ML_HELPERS = ["meal_plan", "shopping_list", "title", "shopping_limit", "mealie_url", "recipe_images", "edit", "zoom", "language"];
+const ML_HELPERS = ["meal_plan", "shopping_list", "title", "shopping_limit", "mealie_url", "lunch_until", "recipe_images", "edit", "zoom", "language"];
 
 const MealCardEditor = rcEditor({
   card: MealCard,
@@ -921,16 +933,18 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
     // Folded back: the editing popup closes, nothing saved.
     this._edit = null;
     const night = this._night();
-    const shown = m.tonight || m.tomorrow;
+    // Today's lunch until `lunch_until`, then tonight's dinner, else tomorrow's.
+    const lunch = m.noon && m.lunch;
+    const shown = lunch ? m.lunch : m.tonight || m.tomorrow;
     const photo = this._photo(shown, 20);
-    if (!this._changed(["mini", m.state, m.tonight?.name, m.tomorrow?.name, m.open, !!m.items, night, this._dark(), photo])) return;
+    if (!this._changed(["mini", m.state, m.noon, m.lunch?.name, m.tonight?.name, m.tomorrow?.name, m.open, !!m.items, night, this._dark(), photo])) return;
     const status = this._t(`st_${m.state}`);
     const chip = (text, cls = "", pic = "") =>
       `<span class="r${cls}" title="${rcEsc(text)}">${pic ? `<img class="pic thumb" src="${rcEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}<span>${rcEsc(text)}</span></span>`;
     const chips = m.none
       ? chip(this._t("none"))
       : [
-          m.tonight ? chip(this._t("chip_tonight", { v: m.tonight.name }), "", photo) : m.tomorrow ? chip(this._t("tomorrow_meal", { v: m.tomorrow.name }), "", photo) : "",
+          lunch ? chip(this._t("sub_lunch", { v: m.lunch.name }), "", photo) : m.tonight ? chip(this._t("chip_tonight", { v: m.tonight.name }), "", photo) : m.tomorrow ? chip(this._t("tomorrow_meal", { v: m.tomorrow.name }), "", photo) : "",
           m.items ? chip(m.open ? this._tn("to_buy", m.open) : this._t("nothing_to_buy"), " acc") : "",
         ].join("");
     const c = this._config;
