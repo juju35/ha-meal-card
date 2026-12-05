@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-05
+
+### Features
+- **Recipe photos (Mealie)**: with the new `mealie_url` option (the address where the browser reaches Mealie), the recipe's own photo sits in the plate — tonight's dinner, today's lunch, each day of the week, the recipes of the editing popup and a thumbnail on the mini card's chip. A note-only meal, a recipe without a picture or a photo that cannot load keep the drawn plate; `recipe_images: false` turns the photos off. Both options are in the visual editor (#18).
+
 ## 1.1.2 - 2026-11-27
 
 ### Fixes

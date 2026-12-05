@@ -74,7 +74,7 @@ export const makeHass = ({ ws = true, items = ITEMS, plan = PLAN, ...overrides }
       if (msg.type === "call_service" && msg.service === "get_mealplan")
         return {
           response: {
-            mealplan: plan.map(([off, type, name, time, yieldText], i) => ({ mealplan_id: 100 + i, mealplan_date: day(off), entry_type: type, title: "", recipe: { recipe_id: `r${i}`, name, total_time: time, recipe_yield: yieldText } })),
+            mealplan: plan.map(([off, type, name, time, yieldText], i) => ({ mealplan_id: 100 + i, mealplan_date: day(off), entry_type: type, title: "", recipe: { recipe_id: `r${i}`, name, total_time: time, recipe_yield: yieldText, image: i === 1 ? null : `k${i}` } })),
           },
         };
       if (msg.type === "call_service" && msg.service === "get_recipes")

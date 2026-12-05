@@ -19,6 +19,15 @@ const ML_SEARCH_WAIT = 300;
 const ML_SEARCH_LIMIT = 6;
 const ML_FOOD = ["#f59f00", "#e8590c", "#7cb87a", "#ffd43b", "#e03131", "#ffa94d", "#c2410c", "#74c0fc", "#a9e34b", "#f783ac"];
 
+// A plate with the recipe's photo in it (#18), round in the plate's well; the drawn plate when there is no photo, or
+// when the photo cannot load (mlBindPhotos takes the picture away).
+const mlDish = (name, size, url) =>
+  url ? `<span class="dish-pic">${mlPlate(name, size)}<img class="pic" src="${rcEsc(url)}" alt="" loading="lazy" decoding="async"></span>` : mlPlate(name, size);
+// A photo that does not load (Mealie unreachable from the browser, http behind an https Home Assistant…) is removed.
+const mlBindPhotos = (root) => {
+  for (const img of root?.querySelectorAll?.("img.pic") || []) img.addEventListener?.("error", () => img.remove(), { once: true });
+};
+
 // A plate seen from above, its food in colours picked from the dish's name (the same dish, the same plate); an empty
 // day is a dashed circle.
 const mlPlate = (name, size) => {
@@ -111,7 +120,7 @@ const mlIcon = (d) =>
 class MealCard extends RcCard {
   static tag = "meal-card";
   static i18n = ML_I18N;
-  static defaults = { edit: true, illustration: true, illustration_theme: "auto", show_subtitle: true, show_week: true, show_shopping: true, animations: true, days: "week", shopping_limit: 8 };
+  static defaults = { edit: true, illustration: true, illustration_theme: "auto", show_subtitle: true, show_week: true, show_shopping: true, animations: true, days: "week", shopping_limit: 8, recipe_images: true };
 
   // The meal plans and the shopping list of the home.
   static getStubConfig() {
@@ -373,6 +382,12 @@ class MealCard extends RcCard {
     return m.tomorrow ? this._t("tomorrow_meal", { v: m.tomorrow.name }) : "";
   }
 
+  // The recipe's photo for a plate of `size` px (`mealie_url` set, `recipe_images` not false), else null.
+  _photo(meal, size) {
+    const c = this._config;
+    return c.recipe_images === false ? null : mlRecipePhoto(c.mealie_url, meal, size);
+  }
+
   _meta(meal) {
     const parts = [];
     if (meal.minutes != null) parts.push(`<span>${mlIcon(ML_SVG.clock)}${rcEsc(this._dur(meal.minutes))}</span>`);
@@ -383,10 +398,10 @@ class MealCard extends RcCard {
   // Tonight's dinner in big, today's lunch on a line.
   _today(m) {
     const hero = m.tonight
-      ? `<button class="box hero" data-id="${rcEsc(m.tonight.source?.includes(".") ? m.tonight.source : m.plan || "")}">${mlPlate(m.tonight.name, 72)}<span class="ht"><span class="lbl">${rcEsc(this._t("tonight"))}</span><span class="dish">${rcEsc(m.tonight.name)}</span>${this._meta(m.tonight)}</span></button>`
+      ? `<button class="box hero" data-id="${rcEsc(m.tonight.source?.includes(".") ? m.tonight.source : m.plan || "")}">${mlDish(m.tonight.name, 72, this._photo(m.tonight, 72))}<span class="ht"><span class="lbl">${rcEsc(this._t("tonight"))}</span><span class="dish">${rcEsc(m.tonight.name)}</span>${this._meta(m.tonight)}</span></button>`
       : `<div class="box hero empty">${mlPlate(null, 56)}<span class="ht"><span class="lbl">${rcEsc(this._t("tonight"))}</span><span class="dish none">${rcEsc(this._t("nothing_tonight"))}</span></span></div>`;
     const lunch = m.lunch
-      ? `<div class="box row">${mlPlate(m.lunch.name, 36)}<span class="rt"><span class="rl">${rcEsc(this._t("lunch"))}</span><span class="rn">${rcEsc(m.lunch.name)}</span></span>${m.lunch.minutes != null ? `<span class="rm">${rcEsc(this._dur(m.lunch.minutes))}</span>` : ""}</div>`
+      ? `<div class="box row">${mlDish(m.lunch.name, 36, this._photo(m.lunch, 36))}<span class="rt"><span class="rl">${rcEsc(this._t("lunch"))}</span><span class="rn">${rcEsc(m.lunch.name)}</span></span>${m.lunch.minutes != null ? `<span class="rm">${rcEsc(this._dur(m.lunch.minutes))}</span>` : ""}</div>`
       : "";
     return hero + lunch;
   }
@@ -398,7 +413,7 @@ class MealCard extends RcCard {
       .map((d) => {
         const title = d.meals.length ? d.meals.map((x) => `${this._t(x.type)}: ${x.name}`).join("\n") : this._t("nothing_day");
         const cls = `day${d.today ? " today" : ""}${d.past ? " past" : ""}`;
-        const inner = `<span class="dn">${rcEsc(this._weekday(d.t))}</span>${mlPlate(d.main?.name, 28)}`;
+        const inner = `<span class="dn">${rcEsc(this._weekday(d.t))}</span>${mlDish(d.main?.name, 28, this._photo(d.main, 28))}`;
         // Editable (Mealie): a day opens the editing popup.
         if (m.edit) return `<button class="${cls}" data-day="${d.key}" data-k="day-${d.key}" title="${rcEsc(title)}" aria-label="${rcEsc(this._t("edit_day", { v: this._dayName(d.t) }))}">${inner}</button>`;
         return `<div class="${cls}" title="${rcEsc(title)}">${inner}</div>`;
@@ -445,7 +460,7 @@ class MealCard extends RcCard {
     if (!e.type) {
       const slots = ML_TYPES.map((type) => {
         const meal = d.slots[type];
-        return `<button class="slot" data-type="${type}" data-k="slot-${type}">${mlPlate(meal?.name, 32)}<span class="rt"><span class="rl">${rcEsc(this._t(type))}</span><span class="rn${meal ? "" : " none"}">${rcEsc(meal?.name || this._t("nothing_day"))}</span></span>${mlIcon(ML_SVG.pen)}</button>`;
+        return `<button class="slot" data-type="${type}" data-k="slot-${type}">${mlDish(meal?.name, 32, this._photo(meal, 32))}<span class="rt"><span class="rl">${rcEsc(this._t(type))}</span><span class="rn${meal ? "" : " none"}">${rcEsc(meal?.name || this._t("nothing_day"))}</span></span>${mlIcon(ML_SVG.pen)}</button>`;
       }).join("");
       return `<div class="pop" role="dialog" aria-label="${rcEsc(title)}">${head}${slots}</div>`;
     }
@@ -463,7 +478,7 @@ class MealCard extends RcCard {
           ? e.results
               .map(
                 (r) =>
-                  `<button class="res${e.pick?.id === r.id ? " sel" : ""}" data-rid="${rcEsc(r.id)}" aria-pressed="${e.pick?.id === r.id}">${mlPlate(r.name, 28)}<span class="in">${rcEsc(r.name)}</span>${r.minutes != null ? `<span class="ia">${rcEsc(this._dur(r.minutes))}</span>` : ""}</button>`,
+                  `<button class="res${e.pick?.id === r.id ? " sel" : ""}" data-rid="${rcEsc(r.id)}" aria-pressed="${e.pick?.id === r.id}">${mlDish(r.name, 28, this._photo({ recipe: r.id, image: r.image }, 28))}<span class="in">${rcEsc(r.name)}</span>${r.minutes != null ? `<span class="ia">${rcEsc(this._dur(r.minutes))}</span>` : ""}</button>`,
               )
               .join("")
           : `<div class="nothing">${rcEsc(this._t("no_recipe"))}</div>`;
@@ -494,6 +509,7 @@ class MealCard extends RcCard {
     const d = this._items?.days.find((x) => x.key === e?.day);
     if (!pb?.isConnected || !e?.type || !d) return this._redraw();
     pb.innerHTML = this._editorBody(this._items, e, d);
+    mlBindPhotos(pb);
     this._bindEditorBody(pb);
     this._fitPop();
   }
@@ -669,6 +685,7 @@ class MealCard extends RcCard {
 
   _bindAfter(root) {
     const m = this._items;
+    mlBindPhotos(root);
     this._bindEditor(root);
     root.querySelector(".hero[data-id]")?.addEventListener("click", (ev) => {
       const id = ev.currentTarget?.dataset?.id;
@@ -711,6 +728,10 @@ class MealCard extends RcCard {
     .sh .nothing { padding: 2px 4px 4px; }
     .box.nothing { margin-top: 10px; }
     .plate { flex: none; display: block; }
+    /* The recipe's photo in the plate's well (#18): round, over the drawn food, the plate's rim around it. */
+    .dish-pic { position: relative; flex: none; display: block; line-height: 0; }
+    .dish-pic .pic { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; border-radius: 50%; object-fit: cover; background: var(--ml-plate-in); }
+    .r .thumb { flex: none; align-self: center; width: 18px; height: 18px; margin: -2px 2px -2px -4px; border-radius: 50%; object-fit: cover; }
     .hero { display: flex; align-items: center; gap: 14px; padding: 12px; margin-top: 12px; }
     button.hero { cursor: pointer; }
     button.hero:focus-visible, .it:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
@@ -869,6 +890,7 @@ const mlSchema = (booleans) => (lang) => [
   { name: "navigation_path", selector: { navigation: {} } },
   { name: "days", selector: { select: { mode: "dropdown", options: ["week", "next7"].map((value) => ({ value, label: rcT(ML_I18N, lang, `ed_days_${value}`) })) } } },
   { name: "shopping_limit", selector: { number: { min: 1, max: 30, step: 1, mode: "box" } } },
+  { name: "mealie_url", selector: { text: { type: "url" } } },
   ...rcBooleans(...booleans),
   {
     name: "illustration_theme",
@@ -877,12 +899,12 @@ const mlSchema = (booleans) => (lang) => [
   ...rcAdvanced(ML_I18N, lang, "language"),
 ];
 
-const ML_HELPERS = ["meal_plan", "shopping_list", "title", "shopping_limit", "edit", "zoom", "language"];
+const ML_HELPERS = ["meal_plan", "shopping_list", "title", "shopping_limit", "mealie_url", "recipe_images", "edit", "zoom", "language"];
 
 const MealCardEditor = rcEditor({
   card: MealCard,
   helpers: ML_HELPERS,
-  schema: mlSchema(["show_title", "show_subtitle", "illustration", "show_week", "show_shopping", "edit", "animations"]),
+  schema: mlSchema(["show_title", "show_subtitle", "illustration", "show_week", "show_shopping", "recipe_images", "edit", "animations"]),
 });
 
 rcRegister(MealCard, MealCardEditor, "Meal Card", "The week's meal plan and the shopping list: tonight's dinner, the week as plates, and the shopping list to tick off");
@@ -899,13 +921,16 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
     // Folded back: the editing popup closes, nothing saved.
     this._edit = null;
     const night = this._night();
-    if (!this._changed(["mini", m.state, m.tonight?.name, m.tomorrow?.name, m.open, !!m.items, night, this._dark()])) return;
+    const shown = m.tonight || m.tomorrow;
+    const photo = this._photo(shown, 20);
+    if (!this._changed(["mini", m.state, m.tonight?.name, m.tomorrow?.name, m.open, !!m.items, night, this._dark(), photo])) return;
     const status = this._t(`st_${m.state}`);
-    const chip = (text, cls = "") => `<span class="r${cls}" title="${rcEsc(text)}"><span>${rcEsc(text)}</span></span>`;
+    const chip = (text, cls = "", pic = "") =>
+      `<span class="r${cls}" title="${rcEsc(text)}">${pic ? `<img class="pic thumb" src="${rcEsc(pic)}" alt="" loading="lazy" decoding="async">` : ""}<span>${rcEsc(text)}</span></span>`;
     const chips = m.none
       ? chip(this._t("none"))
       : [
-          m.tonight ? chip(this._t("chip_tonight", { v: m.tonight.name })) : m.tomorrow ? chip(this._t("tomorrow_meal", { v: m.tomorrow.name })) : "",
+          m.tonight ? chip(this._t("chip_tonight", { v: m.tonight.name }), "", photo) : m.tomorrow ? chip(this._t("tomorrow_meal", { v: m.tomorrow.name }), "", photo) : "",
           m.items ? chip(m.open ? this._tn("to_buy", m.open) : this._t("nothing_to_buy"), " acc") : "",
         ].join("");
     const c = this._config;
@@ -913,6 +938,7 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
       <ha-card class="lvl-${m.state} bn${this._dark() ? " dk" : ""}">${this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", "", m.none ? "" : status)}</ha-card>`;
     const root = this.shadowRoot;
     if (c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
+    mlBindPhotos(root);
     this._fitPill();
   }
 }
@@ -920,7 +946,7 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
 const MealMiniCardEditor = rcEditor({
   card: MealMiniCard,
   helpers: ML_HELPERS,
-  schema: mlSchema(["show_title", "show_subtitle", "illustration", "show_week", "show_shopping", "edit", "animations", "zoom"]),
+  schema: mlSchema(["show_title", "show_subtitle", "illustration", "show_week", "show_shopping", "recipe_images", "edit", "animations", "zoom"]),
 });
 
 rcRegister(MealMiniCard, MealMiniCardEditor, "Meal Mini Card", "The meals on two lines: tonight's dinner and what is left to buy, with a zoom to the full card");

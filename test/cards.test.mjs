@@ -203,6 +203,26 @@ test("mini card: tonight and what is left to buy", async () => {
   assert.match(card.shadowRoot.innerHTML, /class="days"/);
 });
 
+test("recipe photos (#18): with mealie_url, the recipe's own photo in the plate; none without it", async () => {
+  const plain = await make("meal-card");
+  assert.doesNotMatch(plain.shadowRoot.innerHTML, /<img class="pic"/, "no Mealie address, no photo");
+  const card = await make("meal-card", { mealie_url: "https://mealie.example.com/" });
+  const html = card.shadowRoot.innerHTML;
+  const pics = html.match(/<img class="pic"[^>]*>/g) || [];
+  assert.ok(pics.length > 0);
+  assert.ok(pics.every((p) => /src="https:\/\/mealie\.example\.com\/api\/media\/recipes\/r\d+\/images\/(min|tiny)-original\.webp\?v=k\d+"/.test(p)), pics.join("\n"));
+  assert.match(html, /class="day[^"]*"[^>]*>.*?<span class="dish-pic">/, "a day of the week with its photo");
+  // A recipe without a picture keeps the drawn plate.
+  assert.equal(ml.mlRecipePhoto("https://m", { recipe: "r1", image: null }, 28), null);
+  assert.equal(ml.mlRecipePhoto("https://m", { recipe: null, image: "k" }, 28), null, "a note-only meal");
+  assert.equal(ml.mlRecipePhoto('javascript:alert(1)"', { recipe: "r", image: "k" }, 28), null);
+  // recipe_images: false turns them off; the mini card's chip gets a thumbnail.
+  const off = await make("meal-card", { mealie_url: "https://mealie.example.com", recipe_images: false });
+  assert.doesNotMatch(off.shadowRoot.innerHTML, /<img class="pic"/);
+  const mini = await make("meal-mini-card", { mealie_url: "https://mealie.example.com" });
+  assert.match(mini.shadowRoot.innerHTML, /<img class="pic thumb" src="https:\/\/mealie\.example\.com\/api\/media\/recipes\/r\d+\/images\/tiny-original\.webp/);
+});
+
 test("the dark theme darkens the plates and the kitchen", async () => {
   const card = await make("meal-card", {}, makeHass({ themes: { darkMode: true } }));
   assert.match(card.shadowRoot.innerHTML, /<ha-card class="lvl-planned dk">/);

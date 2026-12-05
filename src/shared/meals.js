@@ -108,18 +108,29 @@ export const mlFromMealie = (resp, source) =>
         // What editing needs: the entry's id (update_mealplan, delete_mealplan) and its recipe's.
         id: e.mealplan_id ?? e.id ?? null,
         recipe: r.recipe_id ?? r.id ?? null,
+        // The recipe's picture in Mealie (its image key, null without one): the photo shown in place of the plate.
+        image: r.image ? String(r.image) : null,
         course: t.course,
         text,
       };
     })
     .filter(Boolean);
 
+// The photo of a Mealie recipe (#18), served by Mealie itself at `base` (the `mealie_url` option: Home Assistant does
+// not tell the frontend where Mealie is): its small picture for a plate of `size` px, the larger one beyond 40 px.
+// Null without a base, a recipe or a picture (a note-only meal keeps its drawn plate).
+export const mlRecipePhoto = (base, meal, size) => {
+  if (typeof base !== "string" || !/^https?:\/\/[^\s"'<>]+$/i.test(base.trim()) || !meal?.recipe || !meal.image) return null;
+  const file = size > 40 ? "min-original" : "tiny-original";
+  return `${base.trim().replace(/\/+$/, "")}/api/media/recipes/${encodeURIComponent(meal.recipe)}/images/${file}.webp?v=${encodeURIComponent(meal.image)}`;
+};
+
 // The recipes of Mealie's get_recipes response ({ recipes: { items } }), at most `limit`.
 export const mlRecipes = (resp, limit = 6) => {
   const r = resp?.recipes;
   const items = Array.isArray(r) ? r : Array.isArray(r?.items) ? r.items : [];
   return items
-    .map((x) => ({ id: x.recipe_id ?? x.id ?? null, name: x.name, minutes: mlMinutes(x.total_time) ?? mlMinutes(x.perform_time) }))
+    .map((x) => ({ id: x.recipe_id ?? x.id ?? null, name: x.name, minutes: mlMinutes(x.total_time) ?? mlMinutes(x.perform_time), ...(x.image ? { image: String(x.image) } : {}) }))
     .filter((x) => x.id && x.name)
     .slice(0, limit);
 };

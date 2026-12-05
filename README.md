@@ -39,6 +39,7 @@ A Lovelace card for **the week's meal plan** and the **shopping list**: tonight'
 
 - **Tonight first**: tonight's dinner in big, with a plate drawn in colours picked from the dish's name, its time and its servings; *Nothing planned for tonight* when the plan has no dinner today
 - **Today's lunch** on a line, with its time
+- **Recipe photos (Mealie)**: with `mealie_url`, the recipe's own photo sits in the plate — tonight's dinner, today's lunch, each day of the week, the editing popup's recipes and the mini card's chip; a note-only meal, a recipe without a picture or a photo that cannot load keep the drawn plate ([#18](https://github.com/juju35/ha-meal-card/issues/18))
 - **The week as plates**: Monday to Sunday (or the next 7 days), a plate per day, today marked, the past faded, a dashed plate when nothing is planned; hover a day for its meals; tomorrow's dinner under it
 - **The shopping list to tick off**: what is left to buy first, by aisle when the items carry one, then what was bought, struck through; a tap ticks an item off (or puts it back) on the to-do list
 - **Edit the meal plan (Mealie)**: tap a day of the week, then a meal: search a recipe, type a note, take the meal before as leftovers, pick a random recipe, or clear it; Mealie's actions do the change
@@ -118,6 +119,8 @@ type: custom:meal-mini-card
 | `show_week` | boolean | `true` | The week as plates |
 | `show_shopping` | boolean | `true` | The shopping list |
 | `shopping_limit` | number | `8` | How many items of the shopping list are shown |
+| `mealie_url` | string | | Both: the address where your browser reaches Mealie (`https://mealie.example.com`), for the recipes' photos — Home Assistant does not tell the frontend where Mealie is. Use an `https` address when Home Assistant is served over `https` (the browser blocks an `http` picture there) |
+| `recipe_images` | boolean | `true` | Both: with `mealie_url`, the recipe's photo in place of the drawn plate (`false`: always the drawn plate) |
 | `edit` | boolean | `true` | Both: with Mealie, a tap on a day of the week opens the editing popup (`false`: read only) |
 | `illustration` | boolean | `true` | Both: the illustrated header (`false`: the classic header) |
 | `illustration_theme` | string | `auto` | Both: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
@@ -164,6 +167,7 @@ type: custom:meal-mini-card
 
 - **Meal plan**: `meal_plan`, else the home's Mealie and Cookidoo calendars and Grocy meal plan sensor
 - **Mealie**: its `mealie.get_mealplan` action for the days shown (each Mealie entry, found from its entities' devices, so any user, admin or not, gets it), with the recipes' total time and servings; its calendars are then skipped. Without the action's answer, its calendars are read like any other
+- **Recipe photos**: the recipe id and image key of `mealie.get_mealplan` / `mealie.get_recipes`, loaded straight from Mealie at `<mealie_url>/api/media/recipes/<recipe_id>/images/min-original.webp` (`tiny-original.webp` for the small plates), the image key as a cache buster; a photo that fails to load is removed, the drawn plate showing again
 - **Calendars**: their events of the days shown (`calendars/<entity>`); the calendar's id or the event's summary says the meal type (*breakfast*, *lunch*, *dinner*, *side*, in several languages), dinner otherwise
 - **Grocy**: the `meals` attribute of its meal plan sensor (recipe, product or note, the section as the meal type)
 - **Shopping list**: `shopping_list`, else the first to-do list of Mealie, Bring!, OurGroceries, KitchenOwl, Grocy, Cookidoo or the Shopping list integration (one named like a shopping list first); its items (`todo/item/list`), sorted by aisle when their descriptions read like aisles (short words shared by several items); a tap calls `todo.update_item` (`completed` / `needs_action`), shown at once until the list reports it (8 seconds at most) and undone if the action fails
