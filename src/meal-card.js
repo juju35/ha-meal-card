@@ -806,7 +806,8 @@ class MealCard extends RcCard {
     .et { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .et::first-letter { text-transform: uppercase; }
     .eb { all: unset; box-sizing: border-box; flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
-          color: var(--secondary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.08)); }
+          color: var(--secondary-text-color); background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .eb:hover, .chip:hover, .act:not([disabled]):hover { background: color-mix(in srgb, var(--ml-acc) 8%, transparent); border-color: color-mix(in srgb, var(--ml-acc) 40%, transparent); }
     .eb svg, .chip svg { width: 16px; height: 16px; }
     .slot, .res { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 10px;
                   background: var(--secondary-background-color, rgba(127,127,127,.08)); }
@@ -820,15 +821,18 @@ class MealCard extends RcCard {
     .list { display: flex; flex-direction: column; gap: 4px; }
     .list .nothing { padding: 8px 4px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px;
-            color: var(--primary-text-color); box-shadow: inset 0 0 0 1px var(--divider-color, rgba(127,127,127,.3)); }
+    /* No filled button (ha-* charter): an outline on a see-through face; the main action with an accent outline. */
+    .chip { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 18px;
+            font-size: 13px; font-weight: 500; color: var(--primary-text-color); background: transparent;
+            border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
     .chip svg { color: var(--ml-acc); }
     .acts { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
     .acts .sp { flex: 1; }
-    .act { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; font-weight: 500;
-           color: var(--primary-text-color); box-shadow: inset 0 0 0 1px var(--divider-color, rgba(127,127,127,.3)); }
-    .act.acc { color: color-mix(in srgb, var(--ml-acc) 75%, var(--primary-text-color, #212121)); box-shadow: inset 0 0 0 1px var(--ml-acc); }
-    .act.danger { color: var(--error-color, #db4437); }
+    .act { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; padding: 0 13px; border-radius: 18px; font-size: 13px; font-weight: 500;
+           color: var(--primary-text-color); background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .act.acc { color: color-mix(in srgb, var(--ml-acc) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--ml-acc) 60%, transparent); }
+    .act.danger { color: color-mix(in srgb, var(--error-color, #db4437) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--error-color, #db4437) 60%, transparent); }
+    .act.danger:not([disabled]):hover { background: color-mix(in srgb, var(--error-color, #db4437) 8%, transparent); border-color: color-mix(in srgb, var(--error-color, #db4437) 40%, transparent); }
     .pop button[disabled] { opacity: .45; cursor: default; }
     .err { font-size: 13px; color: var(--error-color, #db4437); padding: 0 4px; }
     @container (max-width: 340px) {
