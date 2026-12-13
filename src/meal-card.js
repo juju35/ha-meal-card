@@ -966,10 +966,14 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
           m.items ? chip(m.open ? this._tn("to_buy", m.open) : this._t("nothing_to_buy"), " acc") : "",
         ].join("");
     const c = this._config;
-    this.shadowRoot.innerHTML = `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
+    // `illustration: false`: the plain mini card, like the full card's plain header.
+    const banner = c.illustration !== false;
+    if (banner)
+      this.shadowRoot.innerHTML = `<style>${RC_BASE_STYLES}${this.constructor.styles}</style>
       <ha-card class="lvl-${m.state} bn${this._dark() ? " dk" : ""}">${this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", "", m.none ? "" : status)}</ha-card>`;
+    else this._paintMini({ level: m.state, icon: ML_ICONS[m.state], status: m.none ? "" : status, chips, cls: this._dark() ? " dk" : "" });
     const root = this.shadowRoot;
-    if (c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
+    if (banner && c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
     mlBindPhotos(root);
     this._fitPill();
   }

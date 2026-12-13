@@ -206,6 +206,23 @@ test("mini card: tonight and what is left to buy", async () => {
   assert.match(card.shadowRoot.innerHTML, /class="days"/);
 });
 
+test("mini card: illustration false is plain collapsed and zoomed, true or omitted keeps the banner", async () => {
+  for (const extra of [{}, { illustration: true }]) {
+    const c = await make("meal-mini-card", extra);
+    assert.match(c.shadowRoot.innerHTML, /class="banner/, JSON.stringify(extra));
+  }
+  const card = await make("meal-mini-card", { illustration: false });
+  const html = card.shadowRoot.innerHTML;
+  assert.doesNotMatch(html, /class="banner/, "no banner collapsed");
+  assert.match(html, /<div class="mini">/);
+  assert.match(html, /<span class="st" title="Dinner planned">/);
+  card._zoomed = true;
+  card._sig = null;
+  card._render();
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="banner/, "no banner zoomed");
+  assert.match(card.shadowRoot.innerHTML, /class="days"/);
+});
+
 test("recipe photos (#18): with mealie_url, the recipe's own photo in the plate; none without it", async () => {
   const plain = await make("meal-card");
   assert.doesNotMatch(plain.shadowRoot.innerHTML, /<img class="pic"/, "no Mealie address, no photo");
