@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn as a kitchen, day and night: a brick wall, a window, a shelf of jars, the worktop and the hood over the hob.
+- While a dinner is planned, the pot steams on the hob beside the vegetables; otherwise the hob is empty and a card asks what to cook.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.3.3 - 2026-12-13
 
 ### Fixes
