@@ -43,7 +43,7 @@ A Lovelace card for **the week's meal plan** and the **shopping list**: tonight'
 - **The week as plates**: Monday to Sunday (or the next 7 days), a plate per day, today marked, the past faded, a dashed plate when nothing is planned; hover a day for its meals; tomorrow's dinner under it
 - **The shopping list to tick off**: what is left to buy first, by aisle when the items carry one, then what was bought, struck through; a tap ticks an item off (or puts it back) on the to-do list
 - **Edit the meal plan (Mealie)**: tap a day of the week, then a meal: search a recipe, type a note, take the meal before as leftovers, pick a random recipe, or clear it; Mealie's actions do the change
-- **Illustrated header**: a kitchen corner whose pot steams while a dinner is planned tonight; the dark theme darkens it
+- **Illustrated header**: a kitchen whose pot steams on the hob while a dinner is planned tonight, and where a card asks what to cook otherwise; the dark theme darkens it
 - **Mini card**: the state, tonight's dinner and what is left to buy; its zoom button opens the full card in place
 - Visual editor for both cards, light and dark themes, 22 languages, no external dependency
 

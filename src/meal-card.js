@@ -36,39 +36,88 @@ const mlPlate = (name, size) => {
 };
 
 // ── Banner ───────────────────────────────────────────────────────────────────
-// The illustrated header's scene: a kitchen corner, 200 × 80, drawn to the banner's right edge. A tiled wall, a shelf
-// of jars, the worktop with a chopping board of vegetables and a pot on the stove; the steam rises from the pot while
-// a dinner is planned. By night (the dark theme), darker.
+// The illustrated header's scene: a kitchen, 230 × 80 (x 200 to 430), drawn from the banner's right edge and fading in
+// after the text. A brick wall, a window, a shelf of jars, the worktop and the hood over the hob. While a dinner is
+// planned, the pot steams on the hob beside the vegetables; else the hob is empty and a card asks what to cook. By night
+// (the dark theme), darker, the hood's lamp on. No ids, so that two cards on a page never share one.
 const mlScene = ({ night, cooking, animate }) => {
-  const [joint, shelf, top, edge, pot, lid, board] = night
-    ? ["#363a40", "#5a4d40", "#3a3f45", "#4a5058", "#8a96a6", "#a7b0bc", "#6b5440"]
-    : ["#ead7c3", "#b99672", "#efe4d6", "#d8c6b0", "#4a5568", "#2d3748", "#c8915c"];
-  const rows = [20, 32, 44, 56].map((y) => `<line x1="20" y1="${y}" x2="200" y2="${y}"/>`).join("");
-  const cols = [40, 70, 100, 130, 160, 190].map((x) => `<line x1="${x}" y1="8" x2="${x}" y2="62"/>`).join("");
-  const jars = [
-    [64, 4, 10, "#e8c07a"],
-    [76, 2, 12, "#7cb87a"],
-    [88, 5, 9, "#d4537e"],
-    [100, 3, 11, "#f5b400"],
-  ]
-    .map(([x, y, hgt, c]) => `<rect x="${x}" y="${y}" width="8" height="${hgt}" rx="2" fill="${c}" opacity="${night ? 0.7 : 1}"/>`)
-    .join("");
+  const k = (day, dark) => (night ? dark : day);
   const steam = cooking
-    ? [134, 143, 152]
+    ? [364, 371, 378]
         .map((x, i) => {
-          const rise = animate
-            ? `<animateTransform attributeName="transform" type="translate" values="0 2;0 -5" dur="${ML_LOOP}s" begin="${(-i * ML_LOOP) / 3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.9;0" dur="${ML_LOOP}s" begin="${(-i * ML_LOOP) / 3}s" repeatCount="indefinite"/>`
-            : "";
-          return `<path class="steam" d="M${x} 38 q3 -5 0 -10" stroke="${night ? "#7d8691" : "#c9b8a6"}" stroke-width="1.6" fill="none" stroke-linecap="round">${rise}</path>`;
+          const at = `dur="${ML_LOOP}s" begin="${(-i * ML_LOOP) / 3}s" repeatCount="indefinite"`;
+          const rise = animate ? `<animateTransform attributeName="transform" type="translate" values="0 3;0 -5" ${at}/><animate attributeName="opacity" values="0;.9;0" ${at}/>` : "";
+          return `<path class="steam" d="M${x} 32q-3 -4 0 -7t0 -7" stroke="${k("#fff", "#b9c3d2")}" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".85">${rise}</path>`;
         })
         .join("")
     : "";
-  return `<g stroke="${joint}" stroke-width=".8">${rows}${cols}</g>
-    <rect x="60" y="14" width="56" height="3" fill="${shelf}"/>${jars}
-    <rect x="20" y="62" width="180" height="18" fill="${top}"/><rect x="20" y="60" width="180" height="3" fill="${edge}"/>
-    <path d="M126 44 h34 v12 a6 6 0 0 1 -6 6 h-22 a6 6 0 0 1 -6 -6z" fill="${pot}"/><rect x="122" y="42" width="42" height="4" rx="2" fill="${lid}"/>
+  return `<path d="M200 0.4H430M204.5 0v8M222.5 0v8M240.5 0v8M258.5 0v8M276.5 0v8M294.5 0v8M312.5 0v8M330.5 0v8M348.5 0v8M366.5 0v8M384.5 0v8M402.5 0v8M420.5 0v8M200 8.4H430M213.5 8v8M231.5 8v8M249.5 8v8M267.5 8v8M285.5 8v8M303.5 8v8M321.5 8v8M339.5 8v8M357.5 8v8M375.5 8v8M393.5 8v8M411.5 8v8M429.5 8v8M200 16.4H430M204.5 16v8M222.5 16v8M240.5 16v8M258.5 16v8M276.5 16v8M294.5 16v8M312.5 16v8M330.5 16v8M348.5 16v8M366.5 16v8M384.5 16v8M402.5 16v8M420.5 16v8M200 24.4H430M213.5 24v8M231.5 24v8M249.5 24v8M267.5 24v8M285.5 24v8M303.5 24v8M321.5 24v8M339.5 24v8M357.5 24v8M375.5 24v8M393.5 24v8M411.5 24v8M429.5 24v8M200 32.4H430M204.5 32v8M222.5 32v8M240.5 32v8M258.5 32v8M276.5 32v8M294.5 32v8M312.5 32v8M330.5 32v8M348.5 32v8M366.5 32v8M384.5 32v8M402.5 32v8M420.5 32v8M200 40.4H430M213.5 40v8M231.5 40v8M249.5 40v8M267.5 40v8M285.5 40v8M303.5 40v8M321.5 40v8M339.5 40v8M357.5 40v8M375.5 40v8M393.5 40v8M411.5 40v8M429.5 40v8M200 48.4H430M204.5 48v8M222.5 48v8M240.5 48v8M258.5 48v8M276.5 48v8M294.5 48v8M312.5 48v8M330.5 48v8M348.5 48v8M366.5 48v8M384.5 48v8M402.5 48v8M420.5 48v8M200 56.4H430M213.5 56v8M231.5 56v8M249.5 56v8M267.5 56v8M285.5 56v8M303.5 56v8M321.5 56v8M339.5 56v8M357.5 56v8M375.5 56v8M393.5 56v8M411.5 56v8M429.5 56v8M200 64.4H430M204.5 64v8M222.5 64v8M240.5 64v8M258.5 64v8M276.5 64v8M294.5 64v8M312.5 64v8M330.5 64v8M348.5 64v8M366.5 64v8M384.5 64v8M402.5 64v8M420.5 64v8M200 72.4H430M213.5 72v8M231.5 72v8M249.5 72v8M267.5 72v8M285.5 72v8M303.5 72v8M321.5 72v8M339.5 72v8M357.5 72v8M375.5 72v8M393.5 72v8M411.5 72v8M429.5 72v8" stroke="${k("#fff8ef", "#2b221e")}" stroke-width=".8" fill="none"/>
+    <rect x="233.5" y="11.5" width="33" height="31" rx="1.5" fill="${k("#fff", "#8b95a6")}"/>
+    <rect x="236" y="14" width="28" height="26" fill="${k("#b7dff8", "#1f3255")}"/>
+    <svg x="236" y="14" width="28" height="26" viewBox="236 14 28 26">${night ? `<circle cx="255.6" cy="21.28" r="9.6" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="255.6" cy="21.28" r="3.2" fill="#f1ecd2"/><g fill="#d6cfae" opacity=".8"><circle cx="253.6" cy="19.78" r="0.77"/><circle cx="257.8" cy="22.68" r="0.96"/><circle cx="255" cy="24.68" r="0.48"/></g>` : `<circle cx="256.16" cy="21.8" r="10.8" fill="${k("#ffdf70", "#dfe8ff")}" opacity="${k("0.26", "0.14")}"/><circle cx="256.16" cy="21.8" r="3.6" fill="#ffb400"/>`}<g transform="translate(244.4 24.92) scale(0.32)"><g fill="${k("#e7f0f9", "#485c7e")}"><circle cx="-17" cy="0" r="7.5"/><circle cx="-8" cy="-7" r="9.5"/><circle cx="5" cy="-10" r="12"/><circle cx="17" cy="-3" r="9"/><circle cx="25" cy="2" r="5.6"/><rect x="-25" y="-2" width="56" height="9.6" rx="4.8"/></g><path d="M-15 -6a9 9 0 0 1 9 -7M-1 -17a11 11 0 0 1 9 -2.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="${k("1", "0.22")}"/><path d="M-7 3a7 7 0 0 1 9 -5M9 4a8 8 0 0 1 9 -6" stroke="${k("#b7cfe6", "#2c3c5b")}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".75"/></g><path d="M236 35.32q8.4 -4.68 16.8 -1.3t14 0V40H236Z" fill="${k("#8ccb6d", "#1f4a3a")}"/></svg>
+    <path d="M250 14V40M236 27H264" stroke="${k("#fff", "#8b95a6")}" stroke-width="1.7"/>
+    <rect x="231.5" y="42" width="37" height="2.4" rx="1" fill="${k("#e6e9ee", "#717b8c")}"/>
+    <rect x="224" y="60" width="206" height="20" fill="${k("#f7f3ee", "#46536a")}"/>
+    <rect x="222" y="57" width="210" height="4" rx="1" fill="${k("#c99a68", "#7a5a40")}"/>
+    <path d="M224 61h206v3h-206Z" fill="#000" opacity=".1"/>
+    <path d="M276 61v19M328 61v19M382 61v19" stroke="#000" opacity=".13"/>
+    <path d="M262 66h8M314 66h8M368 66h8M416 66h8" stroke="${k("#8b98a8", "#a4afbb")}" stroke-width="1.7" stroke-linecap="round"/>
+    <rect x="276" y="30" width="56" height="3" rx="1" fill="${k("#b98250", "#7a5a40")}"/>
+    <path d="M281 33v4M327 33v4" stroke="#8b98a8"/>
+    <rect x="280" y="19" width="8" height="11" rx="1.5" fill="#fff" opacity=".85"/>
+    <rect x="280" y="22.5" width="8" height="7.5" rx="1.5" fill="#e2574c"/>
+    <rect x="279.5" y="16.5" width="9" height="3" rx="1" fill="#6b4d35"/>
+    <rect x="291" y="19" width="8" height="11" rx="1.5" fill="#fff" opacity=".85"/>
+    <rect x="291" y="22.5" width="8" height="7.5" rx="1.5" fill="#f2b03d"/>
+    <rect x="290.5" y="16.5" width="9" height="3" rx="1" fill="#6b4d35"/>
+    <rect x="302" y="19" width="8" height="11" rx="1.5" fill="#fff" opacity=".85"/>
+    <rect x="302" y="22.5" width="8" height="7.5" rx="1.5" fill="#6bb04f"/>
+    <rect x="301.5" y="16.5" width="9" height="3" rx="1" fill="#6b4d35"/>
+    <rect x="313" y="19" width="8" height="11" rx="1.5" fill="#fff" opacity=".85"/>
+    <rect x="313" y="22.5" width="8" height="7.5" rx="1.5" fill="#a9673a"/>
+    <rect x="312.5" y="16.5" width="9" height="3" rx="1" fill="#6b4d35"/>
+    <g transform="translate(326 30)"><path d="M-2 0q-3 -8 -4 -10M-1 0q0 -7 0 -11M0 0q3 -6 5 -9" stroke="#4aa564" stroke-width="1.7"/></g>
+    <path d="M352 0h42v10l9 9h-60l9 -9Z" fill="${k("#cfd7de", "#76828f")}"/>
+    <path d="M343 19h60v3h-60Z" fill="${k("#a9b5c1", "#5a6674")}"/>
+    <path d="M347 22h52l9 34h-70Z" fill="#fff2b8" opacity="${k("0.28", "0.14")}"/>
+    <rect x="346" y="55" width="54" height="2.6" rx="1" fill="#20262e"/>
+    ${
+      cooking
+        ? `<path d="M356 53.5h30M356 53.5q3 -3 6 0q3 -3 6 0q3 -3 6 0q3 -3 6 0q3 -3 6 0" stroke="#2f9bff" stroke-width="1" fill="none"/>
+          <path d="M354 38h34v10q0 5 -5 5h-24q-5 0 -5 -5Z" fill="${k("#e2503c", "#a63a2c")}"/>
+          <path d="M354 38h9v15h-4q-5 0 -5 -5Z" fill="#fff" opacity=".2"/>
+          <rect x="351.5" y="35" width="39" height="4" rx="1.8" fill="${k("#c23d2b", "#8a2d22")}"/>
+          <path d="M349 43h5M388 43h5" stroke="#8a2d22" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M284 57h42" stroke="${k("#d9a066", "#8a5f3a")}" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M288 54.5q7 -5 17 -1.5q-9 4 -17 1.5Z" fill="#ff8a2b"/>
+          <path d="M288 54q-4 -4 -6 -3M288 54q-5 -1 -6 1" stroke="#4aa564" stroke-width="1.5"/>
+          <circle cx="312" cy="51.5" r="4" fill="#ef4b3a"/>
+          <path d="M310 48l2 1.5l2 -1.5" stroke="#3f9a3c" stroke-width="1.2" fill="none"/>
+          <circle cx="320" cy="52.5" r="3" fill="#8b5fbf"/>`
+        : `<rect x="290" y="38" width="24" height="17" fill="#fff" rx="1.5" stroke="#c3ccd6" transform="rotate(-3 302 46)"/>
+          <text x="302" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#8b98a8">?</text>
+          <path d="M330 49h9v5q0 3 -3 3h-3q-3 0 -3 -3Z" fill="#4f86c6"/>
+          <path d="M339 50.5q3.5 0 0 4" stroke="#4f86c6" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    }
     ${steam}
-    <rect x="44" y="54" width="44" height="7" rx="2" fill="${board}"/><circle cx="56" cy="52" r="4" fill="#f76707"/><circle cx="66" cy="53" r="3" fill="#7cb87a"/><circle cx="75" cy="52" r="3.5" fill="#e03131"/>`;
+    <g transform="translate(412 57) scale(0.75)"><path d="M0 -10Q-9 -16 -10 -27Q-1 -22 0 -10M0 -10Q9 -15 11 -25Q2 -21 0 -10M0 -10Q-3 -22 1 -33Q5 -22 0 -10M0 -10Q-10 -10 -14 -17Q-5 -18 0 -10M0 -10Q9 -9 14 -15Q6 -17 0 -10" fill="${k("#4aa564", "#2f7a4e")}"/><path d="M0 -10Q-5 -18 -9 -25M0 -10Q5 -17 10 -24M0 -10Q0 -22 1 -31" stroke="${k("#2f8048", "#235e3b")}" stroke-width=".8" fill="none"/><path d="M-7 -11H7L5 0H-5Z" fill="${k("#d0744a", "#8a4a2c")}"/><rect x="-8" y="-13" width="16" height="3.2" rx="1" fill="${k("#e08a5e", "#9b5635")}"/></g>`;
+};
+
+// The picture fades in right of the header's text, whatever its length and the card's width: --sf0 and --sf1 are where
+// the fade starts and ends in the picture. `limit`: the share of the picture the text may cover at most.
+const fitScene = (root, text, limit) => {
+  const banner = root?.querySelector?.(".banner");
+  const box = banner?.querySelector?.(".room")?.getBoundingClientRect?.();
+  if (!box?.width || !banner.style?.setProperty) return;
+  let end = 0;
+  for (const n of banner.querySelectorAll(text)) {
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    end = Math.max(end, Math.min(n.getBoundingClientRect().right, range.getBoundingClientRect().right));
+  }
+  const from = Math.round(Math.min(Math.max(end - box.left - 4, 0), box.width * limit));
+  banner.style.setProperty("--sf0", `${from}px`);
+  banner.style.setProperty("--sf1", `${from + Math.round(box.width * 0.15)}px`);
 };
 
 // The status pill's place, decided by measurement after each render and each new width (the same rule on every
@@ -377,7 +426,7 @@ class MealCard extends RcCard {
           <div class="badge">${ring}<ha-icon icon="${ML_ICONS[m.state]}"></ha-icon></div>
           <div class="tt"><div class="trow"><div class="title">${rcEsc(m.name)}</div>${chip}</div>${sub}</div>
         </div>
-        <svg class="room" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${scene}</svg>
+        <svg class="room" viewBox="200 0 230 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${scene}</svg>
         <div class="ground"></div>
       </div>`;
   }
@@ -388,6 +437,7 @@ class MealCard extends RcCard {
       const banner = row.closest(".banner");
       mlPlacePill(banner || row.closest(".head"), row, banner?.querySelector(".ground"));
     }
+    fitScene(this.shadowRoot, ".head :is(.title, .subt, .bpill, .rs)", 0.5);
   }
 
   // Under the title, the meal not shown in big: tonight's dinner while lunch is, else (or without a dinner) tomorrow's.
@@ -844,11 +894,11 @@ class MealCard extends RcCard {
       .day .plate { width: 22px; height: 22px; }
     }
     /* Illustrated header (banner): 90 px, edge to edge, the title on the kitchen wall, the kitchen corner at the right,
-       a 10 px wooden strip at the bottom. The badge's icon is in the state's colour, grey when idle, by day and night. */
+       a 10 px tiled strip at the bottom. The badge's icon is in the state's colour, grey when idle, by day and night. */
     .banner { position: relative; display: flex; height: 90px; margin: -12px -12px 0; overflow: hidden;
-              background: linear-gradient(180deg, #fbf3ea 0%, #f5e6d6 100%);
+              background: linear-gradient(180deg, #fdeedd 0%, #f9dcc0 100%);
               --bt: #0d2a45; --bs: #3b5b78; --ic: color-mix(in srgb, var(--c) 85%, #10283f); --sw: min(200px, 56%); }
-    .banner.night { background: linear-gradient(180deg, #2a2d32 0%, #23262a 100%); --bt: #fff; --bs: rgba(255,255,255,.78); --ic: color-mix(in srgb, var(--c) 72%, #fff); }
+    .banner.night { background: linear-gradient(180deg, #3b2f2a 0%, #4a3a31 100%); --bt: #fff; --bs: rgba(255,255,255,.78); --ic: color-mix(in srgb, var(--c) 72%, #fff); }
     .lvl-empty .banner { --ic: #6b7680; }
     .lvl-empty .banner.night { --ic: #a7b0b8; }
     .banner .head { position: relative; z-index: 1; flex: 1; min-width: 0; height: 80px; box-sizing: border-box;
@@ -858,9 +908,12 @@ class MealCard extends RcCard {
     .banner.night .badge { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
     .banner .title { color: var(--bt); }
     .banner .subt { color: var(--bs); font-size: 13px; }
-    .banner .room { position: absolute; right: 0; bottom: 10px; width: var(--sw); height: calc(80px * var(--sk, 1)); }
-    .banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, #b08259 0 30px, #a57650 30px 60px); }
-    .banner.night .ground { background: repeating-linear-gradient(90deg, #5a4330 0 30px, #4e3a29 30px 60px); }
+    /* --sw is the width the text leaves the picture, which fades in after it; --sk its scale. */
+    .banner .room { position: absolute; right: 0; bottom: 10px; width: calc(230px * var(--sk, 1)); height: calc(80px * var(--sk, 1)); overflow: hidden;
+                    -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); }
+    .banner:has(.zoom) .room { right: 26px; --sf2: 14px; }
+    .banner .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#a3afb9, #a3afb9) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #a9b4be 0 1px, #bcc6ce 1px 20px); }
+    .banner.night .ground { background: linear-gradient(#2b323c, #2b323c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #2f3742 0 1px, #434d5a 1px 20px); }
     /* The mini card's expand / collapse button: 24 px, frosted, 5 px from the banner's top right corner. */
     .banner .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; width: 24px; height: 24px; margin: 0; color: #33506b;
                     background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); backdrop-filter: blur(4px); }
@@ -898,10 +951,10 @@ class MealCard extends RcCard {
     /* The mini card: the banner alone, its readings as chips on the wall. */
     ha-card.bn { padding: 0; }
     ha-card.bn > .banner { margin: 0; --sw: min(200px, 46%); }
-    /* Narrower cards: the scene is drawn smaller (75 %, 62 %, then 50 % of its height, its left part cropped). */
-    @container (max-width: 420px) { .banner, ha-card.bn > .banner { --sw: 150px; --sk: .75; } }
-    @container (max-width: 340px) { .banner, ha-card.bn > .banner { --sw: 112px; --sk: .62; } }
-    @container (max-width: 260px) { .banner, ha-card.bn > .banner { --sw: 70px; --sk: .5; } }
+    /* Narrower cards: the kitchen is drawn smaller (75 %, then 55 % of its height). */
+    @container (max-width: 420px) { .banner, ha-card.bn > .banner { --sw: 150px; } }
+    @container (max-width: 340px) { .banner, ha-card.bn > .banner { --sw: 112px; --sk: .75; } }
+    @container (max-width: 260px) { .banner, ha-card.bn > .banner { --sw: 70px; --sk: .55; } }
     /* The chips that do not fit wrap to a second line, hidden: never a chip cut to "R…". */
     .banner .rs { display: flex; flex-wrap: wrap; gap: 4px; height: 20px; margin: 3px 0 0 -2px; min-width: 0; overflow: hidden; }
     .banner .r { flex: none; max-width: 100%; line-height: 20px; padding: 0 7px; color: var(--bt); background: rgba(255,255,255,.62); cursor: default; }
