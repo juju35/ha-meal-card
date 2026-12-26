@@ -16,7 +16,8 @@ const make = async (tag, config = {}, hass = makeHass()) => {
   const card = new cards[tag]();
   card.attachShadow();
   const nodes = {};
-  card.shadowRoot.querySelector = (s) => (nodes[s] ||= fakeNode());
+  // No <ha-card> yet at each draw: the whole card is written, for the tests to read.
+  card.shadowRoot.querySelector = (s) => (s === "ha-card" ? null : (nodes[s] ||= fakeNode()));
   card._nodes = nodes;
   card.setConfig({ type: `custom:${tag}`, ...config });
   card.hass = hass;
@@ -257,7 +258,8 @@ test("lunch until: today's lunch in big until lunch_until, tonight's dinner on a
     const card = new morning.cards[tag]();
     card.attachShadow();
     const nodes = {};
-    card.shadowRoot.querySelector = (s) => (nodes[s] ||= fakeNode());
+    // No <ha-card> yet at each draw: the whole card is written, for the tests to read.
+    card.shadowRoot.querySelector = (s) => (s === "ha-card" ? null : (nodes[s] ||= fakeNode()));
     card.setConfig({ type: `custom:${tag}`, ...config });
     card.hass = makeHass();
     await settle();
@@ -299,7 +301,8 @@ test("lunch until, edge cases: no dinner tonight gives tomorrow's meal; a breakf
   const card = new morning.cards["meal-card"]();
   card.attachShadow();
   const nodes = {};
-  card.shadowRoot.querySelector = (s) => (nodes[s] ||= fakeNode());
+  // No <ha-card> yet at each draw: the whole card is written, for the tests to read.
+  card.shadowRoot.querySelector = (s) => (s === "ha-card" ? null : (nodes[s] ||= fakeNode()));
   card.setConfig({ type: "custom:meal-card" });
   card.hass = makeHass({ plan: [[0, "lunch", "Pea soup", "", ""], [1, "dinner", "Pizza", "", ""], [2, "breakfast", "Pancakes", "", ""]] });
   await settle();
@@ -378,7 +381,7 @@ test("the editor writes only what differs from the defaults", () => {
 const clickable = (card) => {
   const nodes = {};
   const node = (key, dataset = {}) => (nodes[key] ||= { ...fakeNode(), dataset, value: "" });
-  card.shadowRoot.querySelector = (s) => node(s);
+  card.shadowRoot.querySelector = (s) => (s === "ha-card" ? null : node(s));
   card.shadowRoot.querySelectorAll = (s) => {
     const html = card.shadowRoot.innerHTML;
     if (s === ".day[data-day]") return [...html.matchAll(/data-day="([^"]+)"/g)].map(([, d]) => node(`day:${d}`, { day: d }));
