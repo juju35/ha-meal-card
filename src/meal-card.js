@@ -431,8 +431,19 @@ class MealCard extends RcCard {
       </div>`;
   }
 
-  // The status pill's place, on the banner and on the classic header (see mlPlacePill).
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
   _fitPill() {
+    const { style } = this;
+    if (style) style.minHeight = `${this._fitHeight || 0}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = "";
+    this._fitHeight = this.offsetHeight;
+  }
+
+  // The status pill's place, on the banner and on the classic header (see mlPlacePill).
+  _measurePill() {
     for (const row of this.shadowRoot?.querySelectorAll?.(".trow") || []) {
       const banner = row.closest(".banner");
       mlPlacePill(banner || row.closest(".head"), row, banner?.querySelector(".ground"));
@@ -670,7 +681,7 @@ class MealCard extends RcCard {
   _bindEditor(root) {
     const e = this._edit;
     for (const b of root.querySelectorAll(".day[data-day]") || [])
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         this._edit = { day: b.dataset.day, type: null, q: "", results: null, pick: null, busy: false, err: false };
         this._redraw();
       });
@@ -680,26 +691,26 @@ class MealCard extends RcCard {
       this._edit = null;
       this._redraw();
     };
-    root.querySelector('[data-k="ed-close"]')?.addEventListener("click", close);
-    root.querySelector('[data-k="ed-back"]')?.addEventListener("click", () => this._back());
-    root.querySelector(".pop")?.addEventListener("keydown", (ev) => {
+    rcOn(root.querySelector('[data-k="ed-close"]'), "click", close);
+    rcOn(root.querySelector('[data-k="ed-back"]'), "click", () => this._back());
+    rcOn(root.querySelector(".pop"), "keydown", (ev) => {
       if (ev.key === "Escape") close();
     });
     for (const b of root.querySelectorAll(".slot[data-type]") || [])
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         Object.assign(e, { type: b.dataset.type, q: "", results: null, pick: null, err: false });
         this._redraw();
         this._search();
       });
     const q = root.querySelector('[data-k="ed-q"]');
-    q?.addEventListener("input", (ev) => {
+    rcOn(q, "input", (ev) => {
       e.q = ev.target?.value ?? "";
       e.pick = null;
       this._refreshEditor();
       clearTimeout(this._searchTimer);
       this._searchTimer = setTimeout(() => this._search(), ML_SEARCH_WAIT);
     });
-    q?.addEventListener("keydown", (ev) => {
+    rcOn(q, "keydown", (ev) => {
       if (ev.key === "Enter") this._apply("save");
     });
     if (e.type) this._bindEditorBody(root);
@@ -717,12 +728,12 @@ class MealCard extends RcCard {
   _bindEditorBody(root) {
     const e = this._edit;
     for (const b of root.querySelectorAll(".res[data-rid]") || [])
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         const r = e.results?.find((x) => String(x.id) === b.dataset.rid);
         e.pick = e.pick && e.pick.id === r?.id ? null : r || null;
         this._refreshEditor();
       });
-    const on = (k, fn) => root.querySelector(`[data-k="${k}"]`)?.addEventListener("click", fn);
+    const on = (k, fn) => rcOn(root.querySelector(`[data-k="${k}"]`), "click", fn);
     on("ed-cancel", () => this._back());
     on("ed-save", () => this._apply("save"));
     on("ed-left", () => this._apply("left"));
@@ -760,12 +771,12 @@ class MealCard extends RcCard {
   _bindAfter(root) {
     mlBindPhotos(root);
     this._bindEditor(root);
-    root.querySelector(".hero[data-id]")?.addEventListener("click", (ev) => {
+    rcOn(root.querySelector(".hero[data-id]"), "click", (ev) => {
       const id = ev.currentTarget?.dataset?.id;
       if (id) rcMoreInfo(this, id);
     });
     for (const b of root.querySelectorAll(".it[data-uid]") || [])
-      b.addEventListener("click", () => {
+      rcOn(b, "click", () => {
         const { items, shop } = this._items;
         const item = items?.find((i) => i.uid === b.dataset.uid);
         if (!item) return;
