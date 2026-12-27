@@ -582,6 +582,7 @@ class MealCard extends RcCard {
     const e = this._edit;
     const d = this._items?.days.find((x) => x.key === e?.day);
     if (!pb?.isConnected || !e?.type || !d) return this._redraw();
+    this._content = null;
     pb.innerHTML = this._editorBody(this._items, e, d);
     mlBindPhotos(pb);
     this._bindEditorBody(pb);
@@ -746,11 +747,10 @@ class MealCard extends RcCard {
           </div>`;
     const dk = this._dark() ? " dk" : "";
     if (m.none) {
-      this._paint("empty", `${head}<div class="box nothing">${rcEsc(this._t("none"))}</div>`, "", dk);
-      this._fitPill();
+      if (this._paint("empty", `${head}<div class="box nothing">${rcEsc(this._t("none"))}</div>`, "", dk)) this._fitPill();
       return;
     }
-    this._paint(m.state, head + this._today(m) + this._week(m) + this._shopping(m) + this._editor(m), "", dk);
+    if (!this._paint(m.state, head + this._today(m) + this._week(m) + this._shopping(m) + this._editor(m), "", dk)) return;
     // The search field keeps its caret at the end through the redraw that shows the recipes found.
     const q = this.shadowRoot.activeElement;
     if (q?.dataset?.k === "ed-q" && q.setSelectionRange) q.setSelectionRange(q.value.length, q.value.length);
@@ -758,7 +758,6 @@ class MealCard extends RcCard {
   }
 
   _bindAfter(root) {
-    const m = this._items;
     mlBindPhotos(root);
     this._bindEditor(root);
     root.querySelector(".hero[data-id]")?.addEventListener("click", (ev) => {
@@ -767,7 +766,8 @@ class MealCard extends RcCard {
     });
     for (const b of root.querySelectorAll(".it[data-uid]") || [])
       b.addEventListener("click", () => {
-        const item = m?.items?.find((i) => i.uid === b.dataset.uid);
+        const { items, shop } = this._items;
+        const item = items?.find((i) => i.uid === b.dataset.uid);
         if (!item) return;
         const status = item.status === "completed" ? "needs_action" : "completed";
         // Shown at once; the list is fetched again when the to-do list reports the change, and the tick is undone
@@ -779,7 +779,7 @@ class MealCard extends RcCard {
           this._render();
         };
         redraw();
-        Promise.resolve(this._hass.callService("todo", "update_item", { entity_id: m.shop, item: item.uid, status })).catch(() => {
+        Promise.resolve(this._hass.callService("todo", "update_item", { entity_id: shop, item: item.uid, status })).catch(() => {
           asked.delete(item.uid);
           redraw();
         });
@@ -1021,9 +1021,10 @@ class MealMiniCard extends rcMini(MealCard, "meal-mini-card", "") {
     const c = this._config;
     // `illustration: false`: the plain mini card, like the full card's plain header.
     const banner = c.illustration !== false;
-    if (banner)
-      this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", "", m.none ? "" : status));
-    else this._paintMini({ level: m.state, icon: ML_ICONS[m.state], status: m.none ? "" : status, chips, cls: this._dark() ? " dk" : "" });
+    const drawn = banner
+      ? this._fill(`lvl-${m.state} bn${this._dark() ? " dk" : ""}`, this._banner(m, chips ? `<div class="rs">${chips}</div>` : "", "", m.none ? "" : status))
+      : this._paintMini({ level: m.state, icon: ML_ICONS[m.state], status: m.none ? "" : status, chips, cls: this._dark() ? " dk" : "" });
+    if (!drawn) return;
     const root = this.shadowRoot;
     if (banner && c.navigation_path) rcBindNav(root.querySelector(".head"), c.navigation_path);
     mlBindPhotos(root);

@@ -35,6 +35,7 @@ test("a redraw keeps the scroll position", { skip: !browser && "no Chromium or n
         el.setConfig({ type: `custom:${tag}`, ...config });
         const update = () => {
           el._sig = null;
+          el._content = null;
           el.hass = { ...hass, themes: { darkMode: false }, callService: async () => {}, callWS: window.__ws };
         };
         update();
@@ -53,6 +54,45 @@ test("a redraw keeps the scroll position", { skip: !browser && "no Chromium or n
     );
     assert.ok(out.redrawn && out.before[0] > 0, `${tag}: drawn again, on a scrolled page`);
     assert.deepEqual(out.after, out.before, tag);
+  }
+  await page.close();
+});
+
+test("an update that shows nothing new leaves the card as it is", { skip: !browser && "no Chromium or no build" }, async () => {
+  const page = await harness.openServedPage(browser, { theme: "light", width: 460 });
+  for (const tag of ["meal-card", "meal-mini-card"]) {
+    const { hass, config } = mock.setup({ scene: "planned", config: {} });
+    const out = await page.evaluate(
+      async ({ tag, hass, config }) => {
+        const el = document.createElement(tag);
+        el.setConfig({ type: `custom:${tag}`, ...config });
+        // Every number moved by a decimal that no card shows.
+        const update = (off, darkMode = false) => {
+          const states = {};
+          for (const [id, st] of Object.entries(hass.states)) {
+            const n = st.state === "" ? NaN : Number(st.state);
+            states[id] = Number.isFinite(n) ? { ...st, state: String(n + off) } : st;
+          }
+          el.hass = { ...hass, states, themes: { darkMode }, callService: async () => {}, callWS: window.__ws };
+        };
+        update(0);
+        document.getElementById("root").replaceChildren(el);
+        for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+        const inside = () => el.shadowRoot.querySelector(".banner");
+        const first = inside();
+        el._sig = null; // as the lists read again do
+        update(1e-5);
+        for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+        const same = inside() === first;
+        const zooms = el.shadowRoot.querySelectorAll(".zoom").length;
+        update(0, true);
+        return { same, zooms, changed: inside() !== first };
+      },
+      { tag, hass, config },
+    );
+    assert.ok(out.same, `${tag}: the same content, not written again`);
+    assert.ok(out.zooms <= 1, `${tag}: one zoom button`);
+    assert.ok(out.changed, `${tag}: another content, written`);
   }
   await page.close();
 });
